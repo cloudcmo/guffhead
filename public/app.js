@@ -225,7 +225,7 @@ function paper(seed) {
 /* ---------- routing ---------- */
 function route() {
   clearInterval(S.poll); S.poll = 0;
-  document.body.classList.remove("fit"); S.sheet = false; S.autoMenu = false;
+  document.body.classList.remove("fit"); S.sheet = false; S.autoMenu = false; { const cp = document.getElementById("chatpill"); if (cp) cp.remove(); if (S.chatObs) S.chatObs.disconnect(); S.chatSeen = false; S.chatAll = false; }
   const h = location.hash || "#/";
   // a fresh greeting each time you come back to your tables (but not on every refresh while you're there)
   if (h !== S.lastRoute) { if (h === "#/" || h === "") S.hello = null; S.lastRoute = h; }
@@ -825,9 +825,11 @@ async function pollGame() {
     S.doing = r.doing || {};
     if (here) S.lastHere = Date.now();
     if (!S.G || S.G.id !== G.id) return;
-    if (r.chat && r.chat.length) { S.chat = [...S.chat, ...r.chat].slice(-80); S.chatId = r.chat[r.chat.length - 1].id; renderChat(); refreshPeek(); }
+    if (r.chat && r.chat.length) { S.chat = [...S.chat, ...r.chat].slice(-80); S.chatId = r.chat[r.chat.length - 1].id; renderChat(); }
     const wasLive = S.here.length > 0;
     S.here = r.here || [];
+    // never repaint the table under someone typing: the move waits until the box loses focus (CountGuff)
+    if (typingChat()) { S.pendingPoll = true; return; }
     if (r.game.g.seq !== G.g.seq || r.game.status !== G.status) { const last = maxSeq(); mergeEvents(r.game.g.events); show(r.game, last); }
     else if (wasLive !== S.here.length > 0 || prevDoing !== JSON.stringify(S.doing)) { if (!S.sel.length || !G.myGo) renderGame(); else renderPresence(); }
     if ((S.here.length > 0) !== !!S.pollLive) schedulePoll();
@@ -1027,26 +1029,20 @@ function renderGame(staging = false) {
   const nextId = g.phase === "play" && G.status === "playing" ? nextAfter(g, g.turn) : null;
   const humans = G.players.filter((p) => !isHouse(p));
   const chatty = !G.watching && humans.length > 1;
-  if (!S.tab || (S.tab === "chat" && !chatty)) S.tab = chatty ? "chat" : "log";
   const keep = window.scrollY;
-  // a live game fits on one screen (Carl, 11 Nov 2026: "I find myself accidentally scrolling the screen quite a lot"):
-  // chat, log, rules and the table go in a sheet that pulls up from the bar at the bottom
-  const fit = G.status === "playing" && g.phase === "play";
-  document.body.classList.toggle("fit", fit);
-  // the one-screen layout needs the header's real height (it differs by look and by phone)
-  if (fit) { const top = document.querySelector(".top"); if (top) document.documentElement.style.setProperty("--toph", `${Math.ceil(top.getBoundingClientRect().bottom + window.scrollY + 4)}px`); }
-  // (measured from the top of the page, not the screen: measured after a scroll it came out short, the game grew
-  // taller than the phone, the table ate the spare room and your hand fell off the bottom. Carl, 14 Nov 2026)
-  if (!fit) S.sheet = false;
-  const extras = `<div class="toggles"><button class="chip${S.tips ? " on" : ""}" data-toggle="tips" aria-pressed="${S.tips}">🎓 Tips ${S.tips ? "on" : "off"}</button><button class="chip${S.talk ? " on" : ""}" data-toggle="talk" aria-pressed="${S.talk}">🎙️ GuffBot ${S.talk ? "on" : "off"}</button><button class="chip${sound.on ? " on" : ""}" data-toggle="sound" aria-pressed="${sound.on}">${sound.on ? "🔊" : "🔇"}</button></div>`;
-  const tabs = `<nav class="tabs4" role="tablist">
-        ${chatty ? tabBtn("chat", `💬 Chat${unread() ? ` <span class="count">${unread()}</span>` : ""}`) : ""}
-        ${tabBtn("log", "📜 Log")}${tabBtn("rules", "📏 Rules")}${tabBtn("table", "🪑 Table")}
-      </nav>`;
+  const chatKeep = keepChat();
+  // 27 Nov 2026 (Carl: "the whole interface is so old-fashioned... we need the Chat to be directly below the game
+  // area and open, otherwise people don't want to chat"). CountGuff's way: no bottom bar, no sheet, no tabs. The page
+  // scrolls like a page; the game sits at the top, the chat sits open right under it, and the log, rules and the
+  // table fold away below that. (The one-screen "fit" layout of 11 Nov is gone; your go still scrolls your cards and
+  // the Play button into view, so they never fall off the bottom.)
+  document.body.classList.remove("fit");
+  S.sheet = false;
+  const live = G.status === "playing" && g.phase === "play";
   S.danger = dangerOf(G);
   app.innerHTML = `
-    <section class="game${staging ? " staging" : ""}${fit ? " fit" : ""}">
-      ${fit ? "" : `<div class="status">${statusLine(G)}</div>`}
+    <section class="game modern${staging ? " staging" : ""}">
+      ${live ? "" : `<div class="status">${statusLine(G)}</div>`}
       <div class="opps n${opps.length}">${opps.map((p) => oppPod(G, p, turnId, nextId)).join("")}</div>
       <div class="table" id="table">
         <div class="pack">${g.draw ? `<span class="stack">${back({ size: "sm" })}${g.draw > 1 ? back({ size: "sm", cls: "under" }) : ""}</span><small>Pack ${g.draw}</small>` : `<span class="stack empty"></span><small>Pack gone</small>`}</div>
@@ -1054,51 +1050,51 @@ function renderGame(staging = false) {
         <div class="burnt">${g.burned ? `<span class="ash">🔥</span><small>${g.burned} burned</small>` : `<span class="ash dim">🔥</span><small>None burned</small>`}</div>
         ${g.phase === "play" ? `<div class="need${needClass(g, s)}">${esc(needWords(g.pile, s))}</div>` : ""}
         ${s.seven === "reverse" && g.phase === "play" && g.seats.filter((p) => !p.out).length > 2 ? `<div class="dir${S.lastDir && S.lastDir !== g.dir ? " flipped" : ""}" title="Direction of play">${g.dir === 1 ? "↻" : "↺"}</div>` : ""}
-        ${fit ? "" : `<div class="stage" id="stage" hidden></div>`}
       </div>
-      ${chatty && !fit ? chatPeek() : ""}
-      ${/* on a live game the commentary goes under the table, never over the cards (Carl, 15 Nov 2026) */ ""}
-      ${fit ? `<div class="stage below" id="stage" hidden></div>${S.playing ? "" : turnBanner(G, turnId)}` : ""}
+      <div class="stage below" id="stage" hidden></div>
+      ${live && !S.playing ? turnBanner(G, turnId) : S.playing ? turnBanner(G, turnId) : ""}
       ${meSeat ? myArea(G, meSeat, turnId) : `<p class="watching card-panel">👀 You're watching this one. <a href="#/replay/${G.id}">Watch the replay ▸</a></p>`}
       <div class="actions" id="actions">${actionsHtml(G)}</div>
-      ${!fit && G.myGo && S.tips && G.hint && !staging ? `<p class="hint">🎓 ${esc(G.hint)}</p>` : ""}
-      ${fit ? momentChip(G) : lastTalk(G)}
+      ${momentChip(G)}
       ${G.status === "finished" && !staging ? finalCard(G) : ""}
-      ${fit ? `<div class="sheetback"${S.sheet ? "" : " hidden"} id="sheetback"></div>
-      <div class="gsheet${S.sheet ? " open" : ""}" id="sheet" role="dialog" aria-label="Chat, log, rules and the table">
-        <button class="sheetgrip" id="sheetClose" aria-label="Close">▾ Back to the cards</button>
-        ${tabs}
-        <div class="tabpanel" id="tabpanel">${S.sheet ? tabPanel(G) : ""}</div>
-        ${extras}
-      </div>
-      <nav class="gamebar" aria-label="More">${chatty ? `<button data-sheet="chat">💬 Chat${unread() ? ` <span class="count">${unread()}</span>` : ""}</button>` : ""}<button data-sheet="log">📜 Log</button><button data-sheet="rules">📏 Rules</button><button class="invbar" id="inviteGame">📨 Invite</button></nav>`
-      : `${extras}${tabs}<div class="tabpanel" id="tabpanel">${tabPanel(G)}</div>`}
+      ${G.watching ? "" : chatCardHtml(G, chatty)}
+      ${foldsHtml(G)}
       <p class="foot"><a href="https://hub.carlosfandango.net/">All the Guff games</a><br><small class="soft">Tonight's wallpaper: ${esc(pickPaper(seedOf(G.id), S.theme).name.toLowerCase())}</small></p>
     </section>`;
   S.lastDir = g.dir;
-  if (fit && G.myGo) { const nt = $("nexttoast"); if (nt) nt.remove(); }
-  if (fit && !staging && !G.watching && !store.get("gh:how-seen") && !document.querySelector(".howsheet")) { store.set("gh:how-seen", 1); howItWorks(G); }
-  if (staging) window.scrollTo(0, fit ? 0 : keep);
-  else if (fit && window.scrollY) window.scrollTo(0, 0);
+  if (live && G.myGo) { const nt = $("nexttoast"); if (nt) nt.remove(); }
+  if (live && !staging && !G.watching && !store.get("gh:how-seen") && !document.querySelector(".howsheet")) { store.set("gh:how-seen", 1); howItWorks(G); }
+  if (staging || !live || !G.myGo) window.scrollTo(0, keep);
   wireGame();
-  renderChat();
+  renderChat(chatKeep);
   fitHand();
   if (!staging) { bringMyGoIntoView(G); startIdle(G); pubLife(G); }
-  squeeze();
   // (the "Ooh, a pair of 10s!" bubbles when play starts are gone: they read as comments on a play that hadn't
   // happened. Casual player review, 14 Nov 2026. The deal keeps its ooh and lol.)
+}
+/** Below the chat: the log, the rules and who's at the table, each folded away until you want it, and the
+ *  GuffBot, tips and sound switches. Each fold remembers whether you left it open. */
+function foldsHtml(G) {
+  S.folds = S.folds || {};
+  const fold = (k, title, body) => `<details class="fold" data-fold="${k}"${S.folds[k] ? " open" : ""}><summary>${title}</summary><div class="foldbody">${body}</div></details>`;
+  const extras = `<div class="toggles"><button class="chip${S.tips ? " on" : ""}" data-toggle="tips" aria-pressed="${S.tips}">🎓 Tips ${S.tips ? "on" : "off"}</button><button class="chip${S.talk ? " on" : ""}" data-toggle="talk" aria-pressed="${S.talk}">🎙️ GuffBot ${S.talk ? "on" : "off"}</button><button class="chip${sound.on ? " on" : ""}" data-toggle="sound" aria-pressed="${sound.on}">${sound.on ? "🔊" : "🔇"}</button></div>`;
+  return `<div class="folds">
+    ${fold("log", "What's happened", logHtml(G))}
+    ${fold("rules", "Rules for this game", rulesHtml(G))}
+    ${fold("table", "Who's at the table", tableHtml(G))}
+    ${extras}
+  </div>`;
 }
 /** Who's wearing what tonight, in the pub's own words. */
 function clobber(G) {
   if (!window.Pub) return "";
   return `<ul class="clobber">${G.players.filter((p) => !isHouse(p)).map((p) => `<li>${esc(window.Pub.caption(p === S.me.id ? "" : nameOf(p), seedOf(`${G.id}:${p}`), dressOf(p), S.theme))}</li>`).join("")}</ul>`;
 }
-const tabBtn = (k, label) => `<button class="tabbtn${S.tab === k ? " on" : ""}" data-tab4="${k}" role="tab" aria-selected="${S.tab === k}">${label}</button>`;
-function tabPanel(G) {
+function rulesHtml(G) {
   const s = G.settings;
-  if (S.tab === "chat") return `<div id="chat" class="chat"></div>${quickEmojiRow()}<form id="chatForm" class="chatform"><input id="chatText" maxlength="280" placeholder="Say something to the table" autocomplete="off"><button class="btn small">Say</button></form>`;
-  if (S.tab === "log") return logHtml(G);
-  if (S.tab === "rules") return `<button class="btn ghost howbtn" id="howItWorks">👀 How it works, in 4 steps</button><p class="basic"><b>The basics</b> Play the same or higher than the top card. Can't? Pick up the pile. Your hand first, then your face-up cards, then the blind ones. Last one holding cards is the Guffhead.</p><ul class="rulelist">${describeRules(s).map(([k, v]) => `<li><b>${esc(k)}</b> ${esc(v)}</li>`).join("")}<li><b>Idle timer</b> ${s.idleHours ? `GuffBot plays anyone's go after ${s.idleHours} hours.` : "Off: we wait."}</li></ul><details class="howto"><summary>How to play</summary>${howTo(s)}</details>`;
+  return `<button class="btn ghost howbtn" id="howItWorks">👀 How it works, in 4 steps</button><p class="basic"><b>The basics</b> Play the same or higher than the top card. Can't? Pick up the pile. Your hand first, then your face-up cards, then the blind ones. Last one holding cards is the Guffhead.</p><ul class="rulelist">${describeRules(s).map(([k, v]) => `<li><b>${esc(k)}</b> ${esc(v)}</li>`).join("")}<li><b>Idle timer</b> ${s.idleHours ? `GuffBot plays anyone's go after ${s.idleHours} hours.` : "Off: we wait."}</li></ul><details class="howto"><summary>How to play</summary>${howTo(s)}</details>`;
+}
+function tableHtml(G) {
   return `<div class="cast">${G.players.map((p) => `<figure class="${p === S.me.id ? "me" : ""}${p === G.loser ? " loser" : ""}">${figureOf(G.id, p, 110, wears(G, p), S.drop && wears(G, p))}<figcaption>${esc(you(p))}${wears(G, p) ? " 💩" : ""}</figcaption></figure>`).join("")}</div>${clobber(G)}
     ${G.status === "playing" && G.players.includes(S.me.id) ? `<button class="btn ghost" id="resign">Leave the table (you'll be the Guffhead)</button>` : ""}`;
 }
@@ -1286,7 +1282,7 @@ function oppPod(G, p, turnId, nextId) {
   const hand = typeof p.hand === "number" ? p.hand : p.hand.length;
   const here = S.here.includes(p.id);
   const busy = S.doing[p.id];
-  const status = p.out ? "" : G.auto && G.auto[p.id] ? `<small class="podstatus auto">🤖 AutoPlay</small>` : p.id === turnId ? `<small class="podstatus go">${here && busy === "picking" ? "Picking…" : "Their go"}</small>` : here ? `<small class="podstatus">looking 👀</small>` : p.id === nextId ? `<small class="podstatus next">${turnId === S.me.id ? "Plays after you" : "Plays next"}</small>` : "";
+  const status = p.out ? "" : G.auto && G.auto[p.id] ? `<small class="podstatus auto">🤖 AutoPlay</small>` : p.id === turnId ? `<small class="podstatus go">${here && busy === "picking" ? "Picking…" : "Their go"}</small>` : here ? `<small class="podstatus">looking 👀</small>` : "";
   const turn = p.id === turnId;
   const known = (p.known || []).slice();
   const out = p.out ? `<span class="outbadge">${p.out === 1 ? "Out first" : "Out"}</span>` : "";
@@ -1404,8 +1400,8 @@ function turnBanner(G, turnId) {
   if (G.auto && G.auto[turnId]) wait = `GuffBot's playing for ${esc(nameOf(turnId))} · ${wait}`;
   const here = S.here.includes(turnId) && !isHouse(turnId);
   const busy = here && S.doing && S.doing[turnId] === "picking";
-  const last = lastLine(G);
-  return `<div class="turnbar theirs${soon ? " soon" : ""}" role="status">${headOf(turnId, 32, wears(G, turnId))}<span class="tb-main">${who}${here ? ` <i class="dot" title="At the table now"></i>` : ""}</span><small class="tb-wait">${busy ? "Picking cards… · " : ""}${wait}</small>${last ? `<small class="tb-last">${last.html}</small>${last.throws}` : ""}</div>`;
+  // one line: whose go and how long till yours. What just happened lives at the top of the chat now (27 Nov 2026)
+  return `<div class="turnbar theirs${soon ? " soon" : ""}" role="status">${headOf(turnId, 28, wears(G, turnId))}<span class="tb-main">${who}${here ? ` <i class="dot" title="At the table now"></i>` : ""}</span><small class="tb-wait">${busy ? "Picking cards… · " : ""}${wait}</small></div>`;
 }
 
 /** What to do on your go, in plain words (casual player review, 14 Nov 2026: one line that says it all). */
@@ -1555,13 +1551,70 @@ function logHtml(G) {
   return `<ol class="evlog">${rows.join("")}</ol>`;
 }
 
-function renderChat() {
+/* ---------- the chat card (27 Nov 2026, CountGuff's way) ----------
+   Open, right under the game. On top, what just happened and GuffBot's nudge to say something about it (a big
+   pick-up, a burn, someone going out); then the conversation as phone-style bubbles; then the box and your emoji.
+   Polls only patch the messages, and nothing repaints while you're typing. */
+const typingChat = () => document.activeElement && document.activeElement.id === "chatText";
+function keepChat() {
+  const ta = $("chatText");
+  return { text: ta ? ta.value : "", focused: typingChat() };
+}
+const SHOW_N = 12;
+function chatCardHtml(G, chatty) {
+  const humans = G.players.filter((p) => p !== S.me.id && !isHouse(p));
+  const them = humans.length ? humans.map(nameOf).join(" and ") : "";
+  const n = unread();
+  const head = `<div class="chathead"><h2>${chatty ? `Chat with ${esc(them)}` : "The table"}${n ? ` <span class="count">${n}</span>` : ""}</h2>${G.status === "playing" || !chatty ? `<button class="chip invchip" id="inviteGame">📨 Invite</button>` : ""}</div>`;
+  const body = chatty
+    ? `<div class="chat" id="chat"></div>
+       <form id="chatForm" class="chatform"><textarea id="chatText" rows="1" maxlength="280" placeholder="Say something to ${esc(them)}…" autocomplete="off" enterkeyhint="send"></textarea><button class="btn small sendbtn">Send</button></form>
+       ${quickEmojiRow()}`
+    : `<p class="soloinvite">It's just you and the house. <b>Invite a friend</b> and you can chat while you play (they can join mid-game).</p>`;
+  return `<section class="chatcard" id="chatCard">${head}${natterHtml(G, chatty)}${body}</section>`;
+}
+/** The last move, GuffBot's line about it, and (for a big moment) a nudge to say something, with emoji to throw. */
+function natterHtml(G, chatty) {
+  if (S.playing) return "";
+  const names = namesFor(G);
+  const recent = S.evs.slice(-12).reverse();
+  const lastMove = recent.find((e) => ["play", "pickup", "flip", "skip", "out", "over"].includes(e.k));
+  if (!lastMove) return "";
+  const real = Object.fromEntries(G.players.map((p) => [p, nameOf(p)]));
+  const quip = S.talk ? comment(lastMove, real, S.me.id) : null;
+  const nudge = chatty ? nudgeLine(G, lastMove) : null;
+  const throwable = chatty && lastMove.p && lastMove.p !== S.me.id && !isHouse(lastMove.p);
+  const throws = throwable ? `<span class="throw">${["😂", "😱", "👏", "💩"].map((e) => `<button data-throw="${e}" data-seq="${lastMove.seq}" aria-label="Throw ${e}">${e}</button>`).join("")}</span>` : "";
+  return `<div class="natter${nudge ? " loud" : ""}">
+    <p class="nat-move">${headOf(lastMove.p || lastMove.loser, 24)}<span>${esc(describe(lastMove, names, S.me.id))}${lastMove.autopilot ? ` <small class="soft">(GuffBot played it)</small>` : ""}</span></p>
+    ${nudge || quip ? `<p class="nat-bot">${headOf("guffbot", 24)}<span>${esc(nudge || quip)}</span></p>` : ""}
+    ${throws}
+  </div>`;
+}
+function nudgeLine(G, e) {
+  const pick = (xs) => xs[seedOf(`${G.id}:${e.seq}`) % xs.length];
+  const me = e.p === S.me.id, who = nameOf(e.p);
+  if (e.k === "over" && e.loser) return e.loser === S.me.id ? pick(["You're the Guffhead. Say something before they do.", "💩 on your head. Gracious loser, or demand a rematch?"]) : pick([`${nameOf(e.loser)} is the Guffhead. Be gracious. Or don't.`, `The 💩 goes to ${nameOf(e.loser)}. Anything to say?`]);
+  if (e.k === "out") return me ? pick(["You're out and safe. A little wave, perhaps?", "Safe! Modesty is optional."]) : pick([`${who} is out and safe. Congratulations, through gritted teeth?`, `${who} has escaped. Say well played?`]);
+  if (e.k === "pickup" && e.n >= 6) return me ? pick([`You picked up ${e.n}. Get your excuse in first.`, `${e.n} cards. Blame the dealer?`]) : pick([`${who} just picked up ${e.n}. That deserves a word.`, `${e.n} cards for ${who}. Commiserate, or gloat?`]);
+  if (e.k === "play" && e.burn) return me ? pick(["You burned it. Smug is allowed.", "Up in smoke, thanks to you. Say something."]) : pick([`${who} burned the pile. Lucky, or genius? Discuss.`, `${who} sent it up in smoke. Comment?`]);
+  if (e.k === "flip" && !e.ok) return me ? "Blind flip, no luck. Have a moan." : `${who}'s blind flip didn't go. Sympathy, or a 😂?`;
+  return null;
+}
+function renderChat(keep) {
   const el = $("chat");
   if (!el) return;
-  el.innerHTML = S.chat.length ? S.chat.map(chatLine).join("") : `<p class="soft small">Nothing said yet. Say hello, or throw an emoji at someone's go.</p>`;
-  el.scrollTop = el.scrollHeight;
+  const all = S.chat;
+  const shown = S.chatAll ? all : all.slice(-SHOW_N);
+  el.innerHTML = (all.length > shown.length ? `<button class="linkish earlier" id="chatEarlier">Earlier messages (${all.length - shown.length})</button>` : "")
+    + (all.length ? shown.map(chatLine).join("") : `<p class="soft small empty">Nothing said yet. ${S.G && S.G.status === "playing" ? "A word before their go can work wonders." : "Say good game?"}</p>`);
+  const e = $("chatEarlier"); if (e) e.onclick = () => { S.chatAll = true; renderChat(); };
+  const ta = $("chatText");
+  if (ta && keep) { if (keep.text) ta.value = keep.text; growChat(ta); if (keep.focused) ta.focus({ preventScroll: true }); }
+  watchChat();
+  refreshPeek();
 }
-/** One chat line. "[e:123] 😂" is an emoji thrown at a go: shown with what it was thrown at. */
+/** One chat line as a bubble. "[e:123] 😂" is an emoji thrown at a go: shown with what it was thrown at. */
 function chatLine(m) {
   const mine = m.player_id === S.me.id;
   let text = m.text, at = "";
@@ -1573,7 +1626,16 @@ function chatLine(m) {
     at = d ? `<small class="at">at “${esc(d.replace(/\.$/, ""))}”</small>` : "";
   }
   const big = emojiOnly(text);
-  return `<p class="${mine ? "me" : ""}${big ? " big" : ""}">${headOf(m.player_id, 22)}<b>${esc(you(m.player_id))}</b> <span class="msg">${esc(text)}</span>${at}</p>`;
+  return `<div class="msg${mine ? " me" : ""}"><span class="who">${headOf(m.player_id, 18)}${esc(you(m.player_id))}</span><span class="txt${big ? " emoonly" : ""}">${esc(text).replace(/\n/g, "<br>")}</span>${at}</div>`;
+}
+function growChat(ta) { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 140) + "px"; }
+/** Read when you can see it: the chat counts as read once it's on screen. Until then a pill floats at the bottom. */
+function watchChat() {
+  const card = $("chatCard");
+  if (S.chatObs) S.chatObs.disconnect();
+  if (!card || !("IntersectionObserver" in window)) { S.chatSeen = true; return; }
+  S.chatObs = new IntersectionObserver(([en]) => { S.chatSeen = en.isIntersecting; if (S.chatSeen) markRead(); refreshPeek(); }, { threshold: 0.15 });
+  S.chatObs.observe(card);
 }
 /* Emoji in chat (CountGuff): your five most recent on a quick row; one to three emoji on their own are shown big. */
 const START_EMOJI = ["😂", "💩", "🔥", "😱", "🍺"];
@@ -1587,24 +1649,30 @@ async function sendChat(text) {
   try {
     await api(`/games/${S.G.id}/chat`, { method: "POST", body: { text } });
     noteEmoji(text.replace(/^\[e:\d+\] /, ""));
-    await pollGame();
+    await pollGame(true);
+    markRead();
+    const q = document.querySelector(".chatcard .emojirow");
+    if (q) { q.outerHTML = quickEmojiRow(); wireEmoji(); }
     return true;
   } catch (er) { toast(er.message); return false; }
 }
+function wireEmoji() { document.querySelectorAll("[data-emoji]").forEach((b) => (b.onclick = () => sendChat(b.dataset.emoji))); }
 /* the chat peek under the table, with a red count of what you haven't read (Words and Guff) */
 const readKey = () => `gh:read:${S.G.id}`;
 const unread = () => { const r = Number(store.get(readKey()) || 0); return S.chat.filter((m) => m.id > r && m.player_id !== S.me.id).length; };
 function markRead() { if (S.chat.length) store.set(readKey(), S.chat[S.chat.length - 1].id); }
-function chatPeek() {
-  const last = S.chat[S.chat.length - 1];
-  const n = unread();
-  return `<button class="chatpeek${n ? " fresh" : ""}" id="chatpeek">${last ? `${headOf(last.player_id, 22)}<span class="peektext"><b>${esc(you(last.player_id))}</b> ${esc(last.text.replace(/^\[e:\d+\] /, ""))}</span>` : `<span class="peektext soft">💬 Say something to the table</span>`}${n ? `<span class="count">${n}</span><span class="arrow">▾</span>` : ""}</button>`;
-}
+/** A pill at the bottom when someone's said something and the chat's off screen. Tap it to go to the chat. */
 function refreshPeek() {
-  const p = $("chatpeek");
-  if (p) { p.outerHTML = chatPeek(); const q = $("chatpeek"); if (q) q.onclick = () => { S.tab = "chat"; if (document.body.classList.contains("fit")) S.sheet = true; markRead(); renderGame(); }; }
-  if (S.tab === "chat") markRead();
-  for (const tb of document.querySelectorAll('[data-tab4="chat"], [data-sheet="chat"]')) tb.innerHTML = `💬 Chat${unread() ? ` <span class="count">${unread()}</span>` : ""}`;
+  const n = unread();
+  let p = $("chatpill");
+  const head = document.querySelector(".chathead .count");
+  if (head) { if (n) head.textContent = n; else head.remove(); }
+  else if (n) { const h2 = document.querySelector(".chathead h2"); if (h2) h2.insertAdjacentHTML("beforeend", ` <span class="count">${n}</span>`); }
+  if (!n || S.chatSeen || !$("chatCard")) { if (p) p.remove(); return; }
+  const last = S.chat.filter((m) => m.player_id !== S.me.id).slice(-1)[0];
+  if (!p) { p = Object.assign(document.createElement("button"), { id: "chatpill", className: "chatpill" }); document.body.appendChild(p); }
+  p.innerHTML = `${headOf(last.player_id, 22)}<span class="peektext"><b>${esc(you(last.player_id))}</b> ${esc(last.text.replace(/^\[e:\d+\] /, ""))}</span>${n > 1 ? `<span class="count">${n}</span>` : ""}<span class="arrow">▾</span>`;
+  p.onclick = () => { const c = $("chatCard"); if (c) c.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" }); };
 }
 
 /* ---------- after your go: is another game waiting for you? (CountGuff's next-game toast) ---------- */
@@ -1796,7 +1864,6 @@ function wireGame() {
   }; });
   if ($("playBtn")) $("playBtn").onclick = () => playSelected();
   wireDrag();
-  app.querySelectorAll("[data-tab4]").forEach((b) => (b.onclick = () => { S.tab = b.dataset.tab4; if (S.tab === "chat") markRead(); renderGame(); }));
   if ($("autoBtn")) $("autoBtn").onclick = () => {
     const G = S.G;
     if (G.auto && G.auto[S.me.id]) { doAct({ act: "autoplay", off: true }); return; }
@@ -1809,16 +1876,8 @@ function wireGame() {
     doAct(v === "off" ? { act: "autoplay", off: true } : { act: "autoplay", n: v === "back" ? "back" : Number(v) });
     if (v !== "off") toast(v === "back" ? "GuffBot's got it until you're back." : v === "1" ? "GuffBot's got your next go." : "GuffBot's got your next 3 goes.");
   }));
-  const openSheet = (tab) => { S.tab = tab; S.sheet = true; if (tab === "chat") markRead(); renderGame(); if (tab === "chat") setTimeout(() => { const i = $("chatText"); if (i) i.focus(); }, 250); };
-  app.querySelectorAll("[data-sheet]").forEach((b) => (b.onclick = () => openSheet(b.dataset.sheet)));
   if ($("inviteGame")) $("inviteGame").onclick = () => inviteSheet();
-  const shut = () => { S.sheet = false; renderGame(); };
-  if ($("sheetClose")) $("sheetClose").onclick = shut;
-  if ($("sheetback")) $("sheetback").onclick = shut;
-  const peek = $("chatpeek");
-  if (peek && document.body.classList.contains("fit")) peek.onclick = () => openSheet("chat");
-  else if (peek) peek.onclick = () => { S.tab = "chat"; markRead(); renderGame(); const t = $("tabpanel"); if (t) t.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" }); setTimeout(() => { const i = $("chatText"); if (i) i.focus(); }, 350); };
-  app.querySelectorAll("[data-emoji]").forEach((b) => (b.onclick = () => sendChat(b.dataset.emoji)));
+  wireEmoji();
   app.querySelectorAll("[data-throw]").forEach((b) => (b.onclick = () => sendChat(`[e:${b.dataset.seq}] ${b.dataset.throw}`)));
   if ($("shareGame")) $("shareGame").onclick = () => shareBoard(G);
   if ($("inviteEnd")) $("inviteEnd").onclick = () => inviteSheet();
@@ -1841,13 +1900,20 @@ function wireGame() {
     renderGame();
   }));
   const f = $("chatForm");
-  if (f) f.onsubmit = async (e) => {
-    e.preventDefault();
-    const t = $("chatText").value.trim();
-    if (!t) return;
-    if (await sendChat(t)) $("chatText").value = "";
-  };
-  if (S.tab === "chat") markRead();
+  if (f) {
+    const ta = $("chatText");
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const t = ta.value.trim();
+      if (!t) return;
+      ta.value = ""; growChat(ta);
+      if (!(await sendChat(t))) ta.value = t;
+    };
+    ta.addEventListener("input", () => growChat(ta));
+    ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } });
+    ta.addEventListener("blur", () => setTimeout(() => { if (S.pendingPoll && !typingChat()) { S.pendingPoll = false; pollGame(); } }, 300));
+  }
+  app.querySelectorAll("details.fold").forEach((d) => d.addEventListener("toggle", () => { S.folds = S.folds || {}; S.folds[d.dataset.fold] = d.open; }));
 }
 
 /** Drag a card from your hand onto the pile to play it (and the cards picked with it). Taps still work as taps. */

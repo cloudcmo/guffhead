@@ -150,3 +150,15 @@ html .tablerow.go, html[data-theme] .tablerow.go { background: #DDF5E4; border-c
 html[data-theme] .tablerow.go .who, html[data-theme] .tablerow.go .sc { color: #10241A; }
 html[data-theme] .tablerow.go .who small, html[data-theme] .tablerow.go .sc small { color: #2F5A40; }
 html[data-theme] .tablerow.go .who small b { color: #1F7A45; }
+
+/* 27 Nov 2026: the chat card and folds in the clean look: white cards, soft shadows, indigo bubbles */
+html[data-theme="clean"] .chatcard, html[data-theme="clean"] .fold { background: #fff; border-color: #E3E7EE; box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 4px 14px rgba(16, 24, 40, .06); }
+html[data-theme="clean"] .chatcard .msg .txt { background: #F0F2F7; color: var(--ink); }
+html[data-theme="clean"] .chatcard .msg.me .txt { background: var(--gold); color: #fff; }
+html[data-theme="clean"] .chatcard .msg .txt.emoonly { background: none; }
+html[data-theme="clean"] .chatcard .sendbtn { color: #fff; }
+html[data-theme="clean"] .natter { background: #F5F6FB; }
+html[data-theme="clean"] .natter.loud { background: #EEF0FF; border-color: #C7C4FA; }
+html[data-theme="clean"] .natter .nat-bot span { color: var(--gold); }
+html[data-theme="clean"] .natter .throw button { background: #fff; border-color: #E3E7EE; }
+html[data-theme="clean"] .chatcard .chatform textarea { border-color: #D5DAE3; color: var(--ink); }
