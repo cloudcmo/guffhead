@@ -275,3 +275,6 @@ html[data-theme="clean"] .clobber li { background: var(--tint); }
 html[data-theme="clean"] .nexttoast { background: var(--gold); border-color: var(--gold); color: var(--on-accent); }
 html[data-theme="clean"] .nexttoast a, html[data-theme="clean"] .nexttoast .arrow, html[data-theme="clean"] .nexttoast .x { color: var(--on-accent); }
 html[data-theme="clean"] .doorsub { font-weight: 600; color: var(--soft); font-size: 1rem; }
+/* 27 Nov 2026: Safari on iPhone softens and fades whatever sits under the top edge of the screen, so the logo looked
+   washed out. A solid header that sticks to the top gives Safari a hard edge in the page colour instead. */
+html[data-theme="clean"] .top { position: sticky; top: 0; z-index: 30; background: var(--night); box-shadow: 0 0 0 100vmax var(--night); clip-path: inset(0 -100vmax); padding-bottom: 8px; }
