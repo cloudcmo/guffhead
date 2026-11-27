@@ -4,37 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Guffhead</title>
-<meta name="description" content="The card game with the rude name, in the back room of a 1970s pub. Members only.">
+<meta name="description" content="The card game with the rude name. Play GuffBot, then take on your mates at your own pace.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1C3A2C">
+<meta name="theme-color" content="#F5F1E8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141C18" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Guffhead">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>
-  /* the look (11 Nov 2026): set before anything paints. pub = the 70s back room, britpop = the 90s, clean = 2030 */
-  (function () {
-    var t = "clean";
-    try { t = localStorage.getItem("gh-theme") || t; } catch (e) {}
-    if (["pub", "britpop", "clean"].indexOf(t) < 0) t = "clean";
-    document.documentElement.dataset.theme = t;
-    var c = { pub: "#1C3A2C", britpop: "#0E1633", clean: "#FBE6C8" }[t];
-    document.querySelector('meta[name="theme-color"]').content = c;
-    if (t === "clean") document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = "default";
-  })();
+  /* one look (27 Nov 2026: Carl retired the 70s pub and 90s Britpop looks for a single calm modern one, with an
+     evening version that follows the phone's dark mode). The old "clean" name stays as the hook in the CSS. */
+  document.documentElement.dataset.theme = "clean";
+  try { localStorage.removeItem("gh-theme"); } catch (e) {}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Nunito:wght@500;600;700;800&family=Archivo+Black&family=Inter:wght@500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800;900&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="themes.css">
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#/" aria-label="Guffhead home"><span class="sign"><img src="guffbot.webp" alt=""><span><b>Guffhead</b></span></span></a>
+  <a class="brand" href="#/" aria-label="Guffhead home"><span class="sign"><img src="guffbot.webp" alt=""><span><b class="logo" aria-label="Guffhead">Guff<i class="logopoo" aria-hidden="true">💩</i>Head</b></span></span></a>
   <a class="backlink" id="backlink" href="#/" hidden>◂ Games</a>
 </header>
 <main id="app" class="app"></main>

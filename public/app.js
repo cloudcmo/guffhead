@@ -26,7 +26,7 @@ const S = {
   token: store.get("gh:token"),
   me: store.get("gh:me"),
   looks: {}, opponents: [], house: [], games: [], push: false,
-  theme: document.documentElement.dataset.theme || "clean",   // the look: clean (2030), britpop (1990s) or pub (1970s)
+  theme: "clean",   // one look since 27 Nov 2026 (the calm one); the 70s pub and 90s Britpop looks are retired
   G: null,            // the game on screen (the latest view from the server)
   evs: [],            // every event of that game we know about
   here: [],           // who else is at the table right now
@@ -211,7 +211,9 @@ const BAR_SEED = Math.floor(Math.random() * 1e9);
 function paper(seed) {
   S.paperSeed = seed;
   const p = pickPaper(seed, S.theme);
-  if (document.body.dataset.paper === p.id) return p;
+  // the calm look (27 Nov 2026) has no wallpaper: a plain oat page (deep slate-green in the evening)
+  document.body.style.background = "var(--night)"; document.body.dataset.paper = "calm";
+  if (true) return p;
   document.body.dataset.paper = p.id;
   // a calming wash over the 70s and 90s papers (Carl, 13 Nov 2026: "mute the severity of the wallpapers. They are too
   // distracting"): the pattern and the era still show through, as a quiet tone-on-tone texture
@@ -285,7 +287,7 @@ async function renderLogin() {
     <section class="door">
       <div class="doorhero">
         <div class="doorman">${dressed("guffbot", seedOf(tonight()), 150) || headOf("guffbot", 110)}</div>
-        <div><h1 class="doortitle">Guffhead</h1><p class="doorsub">S***head, the card game, on your phone. Play GuffBot now, then take on your mates at your own pace.</p></div>
+        <div><h1 class="doortitle logo" aria-label="Guffhead">Guff<i class="logopoo" aria-hidden="true">💩</i>Head</h1><p class="doorsub">S***head, the card game, on your phone. Play GuffBot now, then take on your mates at your own pace.</p></div>
       </div>
       <form id="walkinForm" class="card-panel form walkin" autocomplete="on">
         <h2>New here? Play now</h2>
@@ -404,7 +406,6 @@ async function renderLobby() {
       <div class="tables">${playing.length ? playing.map(tableRow).join("") : `<p class="soft">No games on. <a href="#/new">Tap + to deal one</a>.</p>`}</div>
       ${done.length && Date.now() - (done[0].finished || done[0].updated) < 2 * 86400000 ? `<a class="card-panel hlpromo" href="#/highlights/${done[0].id}"><span class="hllogo"><b>GUFF</b><span>OF THE DAY</span></span><span>📺 ${esc(done[0].loser === S.me.id ? "Relive how you became the Guffhead" : `Watch ${done[0].names[done[0].loser] || "someone"} become the Guffhead`)} ▸</span></a>` : ""}
 
-      ${looksCard()}
       ${wardrobeCard()}
       ${notifyCard()}
       <details class="howto"><summary>How to play</summary>${howTo(R)}</details>
@@ -512,6 +513,7 @@ function newsLine(news) {
    if they're already playing), present the options and let them choose... tell them they can change any time") ---------- */
 const LOOK_ASKED = "gh:look-asked";
 function maybeLook() {
+  return false;   // only one look now (27 Nov 2026)
   if (store.get(LOOK_ASKED) || $("lookpick")) return !!$("lookpick");
   const sheet = document.createElement("div");
   sheet.id = "lookpick"; sheet.className = "sheet";
@@ -1059,7 +1061,7 @@ function renderGame(staging = false) {
       ${G.status === "finished" && !staging ? finalCard(G) : ""}
       ${G.watching ? "" : chatCardHtml(G, chatty)}
       ${foldsHtml(G)}
-      <p class="foot"><a href="https://hub.carlosfandango.net/">All the Guff games</a><br><small class="soft">Tonight's wallpaper: ${esc(pickPaper(seedOf(G.id), S.theme).name.toLowerCase())}</small></p>
+      <p class="foot"><a href="https://hub.carlosfandango.net/">All the Guff games</a></p>
     </section>`;
   S.lastDir = g.dir;
   if (live && G.myGo) { const nt = $("nexttoast"); if (nt) nt.remove(); }

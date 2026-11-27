@@ -162,3 +162,116 @@ html[data-theme="clean"] .natter.loud { background: #EEF0FF; border-color: #C7C4
 html[data-theme="clean"] .natter .nat-bot span { color: var(--gold); }
 html[data-theme="clean"] .natter .throw button { background: #fff; border-color: #E3E7EE; }
 html[data-theme="clean"] .chatcard .chatform textarea { border-color: #D5DAE3; color: var(--ink); }
+
+/* ====================== 27 Nov 2026: the calm look ======================
+   Carl retired the 70s pub and 90s Britpop looks ("too dark") and found the 2030 one "washed out and featureless".
+   One calm, modern look instead: a warm oat page, white cards, a sage felt table, one deep bottle-green accent that
+   only ever means "this matters" (whose go, Play, your own messages), Figtree to read and Fraunces for the name and
+   the big moments. An evening version follows the phone's dark mode: deep slate-green, never brown.
+   These rules come last and keep the old "clean" hook, so they win over everything above. */
+html[data-theme="clean"] {
+  --night: #F5F1E8;
+  --wood: #FFFFFF; --wood2: #FFFFFF; --wood3: #E6E0D4;
+  --green: #1F5F4A; --green2: #2A7259;
+  --gold: #1F5F4A; --gold-hi: #17503E; --gold-lo: #123F31;
+  --cream: #23302A; --soft: #5E6B63; --paper: #FFFFFF; --card: #FFFFFF; --ink: #1D2620;
+  --red: #B23A3A; --good: #2E7D4F; --bad: #C2453B;
+  --panel-rgb: 255 255 255; --accent-rgb: 31 95 74; --cream-rgb: 35 48 42;
+  --line: #E6E0D4; --tint: #EEF2EC; --bubble: #F1EEE6; --felt: #C9D8C5; --on-accent: #FFFFFF;
+  --body: "Figtree", -apple-system, system-ui, sans-serif;
+  --display: "Figtree", -apple-system, system-ui, sans-serif;
+  --serif: "Fraunces", Georgia, serif;
+  color-scheme: light;
+}
+html[data-theme="clean"] body { background: var(--night) !important; color: var(--cream); }
+/* type: friendly sans to read, the serif only for the name and the big moments */
+html[data-theme="clean"] h1, html[data-theme="clean"] h2, html[data-theme="clean"] h3 { font-family: var(--body); font-weight: 800; letter-spacing: -.01em; }
+html[data-theme="clean"] .sign b, html[data-theme="clean"] .doortitle, html[data-theme="clean"] .final h2 { font-family: var(--serif); font-weight: 700; letter-spacing: -.01em; }
+html[data-theme="clean"] .sign b { font-size: 1.3rem; }
+/* surfaces: white cards on oat, a hairline and a whisper of shadow, no hard outlines */
+html[data-theme="clean"] .card-panel, html[data-theme="clean"] .tablerow, html[data-theme="clean"] .pod, html[data-theme="clean"] .mine,
+html[data-theme="clean"] .tabpanel, html[data-theme="clean"] .talkbox p, html[data-theme="clean"] .foot,
+html[data-theme="clean"] .chatcard, html[data-theme="clean"] .fold, html[data-theme="clean"] .turnbar.theirs, html[data-theme="clean"] .automenu, html[data-theme="clean"] .sheetcard {
+  background: var(--paper); border-color: transparent; box-shadow: 0 1px 2px rgba(35, 48, 42, .05), 0 6px 18px rgba(35, 48, 42, .06);
+}
+html[data-theme="clean"] .foot { background: transparent; box-shadow: none; }
+/* whose go: the green outline, nothing louder */
+html[data-theme="clean"] .pod.turn, html[data-theme="clean"] .mine.turn { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 6px 18px rgb(var(--accent-rgb) / .14); }
+html[data-theme="clean"] .turnbar.yours { background: var(--gold); color: var(--on-accent); box-shadow: 0 6px 18px rgb(var(--accent-rgb) / .28); animation-name: yourGoCalm; }
+html[data-theme="clean"] .turnbar.yours small, html[data-theme="clean"] .turnbar.yours .tb-last { color: var(--on-accent); opacity: .85; }
+html[data-theme="clean"] .turnbar.theirs small { color: var(--soft); }
+html[data-theme="clean"] .turnbar.theirs.soon small, html[data-theme="clean"] .podstatus.go { color: var(--gold); }
+@keyframes yourGoCalm { 0%, 100% { box-shadow: 0 4px 14px rgb(var(--accent-rgb) / .22); } 50% { box-shadow: 0 6px 26px rgb(var(--accent-rgb) / .45); } }
+/* buttons and chips */
+html[data-theme="clean"] .btn { background: var(--tint); color: var(--cream); }
+html[data-theme="clean"] .btn.gold { background: var(--gold); color: var(--on-accent); box-shadow: 0 2px 8px rgb(var(--accent-rgb) / .3); }
+html[data-theme="clean"] .btn.gold.armed { background: var(--bad); }
+html[data-theme="clean"] .btn.ghost, html[data-theme="clean"] .chip { background: var(--paper); color: var(--cream); border-color: var(--line); }
+html[data-theme="clean"] .chip.on { background: var(--gold); color: var(--on-accent); border-color: var(--gold); }
+html[data-theme="clean"] .btn[disabled] { background: var(--tint); color: var(--soft); box-shadow: none; }
+html[data-theme="clean"] a, html[data-theme="clean"] .backlink, html[data-theme="clean"] .linkish, html[data-theme="clean"] .stagehead .linkish { color: var(--gold); }
+/* the table: sage felt, not gingham */
+html[data-theme="clean"] .game .table { background: var(--felt); background-image: radial-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px); background-size: 6px 6px; border: 0; box-shadow: inset 0 2px 10px rgba(30, 50, 38, .12); }
+html[data-theme="clean"] .game .table small { background: rgba(255, 255, 255, .9); color: #2F4A3A; }
+html[data-theme="clean"] .game .table .stack.empty { border-color: rgba(47, 74, 58, .35); background: rgba(255, 255, 255, .35); }
+html[data-theme="clean"] .game .table .need { background: #fff; color: #1F5F4A; border-color: #1F5F4A; }
+html[data-theme="clean"] .card { box-shadow: 0 1px 2px rgba(29, 38, 32, .12), 0 0 0 1px #E4DED2; }
+html[data-theme="clean"] .card.back { background: #1F5F4A; background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, .08) 0 4px, transparent 4px 8px); outline: 0; }
+html[data-theme="clean"] .minifan i { background: #1F5F4A; }
+/* chat */
+html[data-theme="clean"] .natter { background: var(--tint); border-color: transparent; }
+html[data-theme="clean"] .natter.loud { background: var(--tint); border-color: rgb(var(--accent-rgb) / .35); }
+html[data-theme="clean"] .natter .nat-bot span { color: var(--gold); }
+html[data-theme="clean"] .natter .throw button { background: var(--paper); border-color: var(--line); }
+html[data-theme="clean"] .chatcard .msg .txt { background: var(--bubble); color: var(--cream); }
+html[data-theme="clean"] .chatcard .msg.me .txt { background: var(--gold); color: var(--on-accent); }
+html[data-theme="clean"] .chatcard .msg .txt.emoonly { background: none; }
+html[data-theme="clean"] .chatcard .sendbtn { background: var(--gold); color: var(--on-accent); }
+html[data-theme="clean"] .chatcard .chatform textarea, html[data-theme="clean"] .form input, html[data-theme="clean"] select { background: var(--paper); border-color: var(--line); color: var(--cream); }
+html[data-theme="clean"] .chatcard .emo { background: var(--paper); border-color: var(--line); }
+html[data-theme="clean"] .fold > summary { color: var(--cream); }
+html[data-theme="clean"] .bottomnav { background: rgb(var(--panel-rgb) / .94); border-top-color: var(--line); }
+html[data-theme="clean"] .bottomnav a.on { color: var(--gold); background: var(--tint); }
+html[data-theme="clean"] .final { background: var(--paper); border: 2px solid var(--gold); color: var(--cream); }
+html[data-theme="clean"] .final.lost { background: #FBF0EC; border-color: var(--bad); }
+html[data-theme="clean"] .live { background: var(--tint); border-color: rgb(var(--accent-rgb) / .3); }
+html[data-theme="clean"] .toast { background: #23302A; color: #fff; }
+html[data-theme="clean"] .clobber li { background: var(--tint); }
+
+/* the evening version: follows the phone's dark mode */
+@media (prefers-color-scheme: dark) {
+  html[data-theme="clean"] {
+    --night: #141C18;
+    --wood3: #2A3630;
+    --gold: #7CC4A0; --gold-hi: #96D3B4; --gold-lo: #5FA883;
+    --cream: #E8EEE9; --soft: #9DAAA2; --paper: #1E2823; --card: #F4F1EA; --ink: #1D2620;
+    --red: #C24A4A; --good: #7CC4A0; --bad: #E8867A;
+    --panel-rgb: 30 40 35; --accent-rgb: 124 196 160; --cream-rgb: 232 238 233;
+    --line: #34423B; --tint: #26322C; --bubble: #2A3630; --felt: #2C3D33; --on-accent: #0F1A14;
+    color-scheme: dark;
+  }
+  html[data-theme="clean"] .card-panel, html[data-theme="clean"] .tablerow, html[data-theme="clean"] .pod, html[data-theme="clean"] .mine,
+  html[data-theme="clean"] .chatcard, html[data-theme="clean"] .fold, html[data-theme="clean"] .turnbar.theirs, html[data-theme="clean"] .automenu, html[data-theme="clean"] .sheetcard {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  }
+  html[data-theme="clean"] .game .table { box-shadow: inset 0 2px 12px rgba(0, 0, 0, .35); }
+  html[data-theme="clean"] .game .table small { background: rgba(20, 28, 24, .85); color: #E8EEE9; }
+  html[data-theme="clean"] .game .table .need { background: #141C18; color: #96D3B4; border-color: #7CC4A0; }
+  html[data-theme="clean"] .game .table .stack.empty { border-color: rgba(232, 238, 233, .3); background: rgba(255, 255, 255, .05); }
+  html[data-theme="clean"] .card { box-shadow: 0 1px 3px rgba(0, 0, 0, .4); }
+  html[data-theme="clean"] .card.back { background-color: #2A7259; }
+  html[data-theme="clean"] .final.lost { background: #2E2220; }
+  html[data-theme="clean"] .tablerow.go { background: #1F3A2C; border-color: #7CC4A0; color: #E8EEE9; box-shadow: 0 0 0 1px #7CC4A0; }
+  html[data-theme="clean"] .tablerow.go .who, html[data-theme="clean"] .tablerow.go .sc { color: #E8EEE9; }
+  html[data-theme="clean"] .tablerow.go .who small, html[data-theme="clean"] .tablerow.go .sc small { color: #B9C9BF; }
+  html[data-theme="clean"] .toast { background: #E8EEE9; color: #141C18; }
+  html[data-theme="clean"] .chatpill { background: #1E2823; color: #E8EEE9; }
+}
+/* the logo with the poo built in (Carl, 27 Nov 2026: "Guff💩Head"): it sits a touch small and low, like it's been dropped in, and gives a little wobble now and then */
+.logo { white-space: nowrap; }
+.logopoo { font-style: normal; display: inline-block; font-size: .78em; margin: 0 .04em; transform: translateY(.06em) rotate(-8deg); animation: logoWobble 7s ease-in-out infinite; }
+@keyframes logoWobble { 0%, 88%, 100% { transform: translateY(.06em) rotate(-8deg); } 91% { transform: translateY(-.12em) rotate(6deg); } 94% { transform: translateY(.06em) rotate(-10deg); } 97% { transform: translateY(0) rotate(-6deg); } }
+@media (prefers-reduced-motion: reduce) { .logopoo { animation: none; } }
+html[data-theme="clean"] .nexttoast { background: var(--gold); border-color: var(--gold); color: var(--on-accent); }
+html[data-theme="clean"] .nexttoast a, html[data-theme="clean"] .nexttoast .arrow, html[data-theme="clean"] .nexttoast .x { color: var(--on-accent); }
+html[data-theme="clean"] .doorsub { font-weight: 600; color: var(--soft); font-size: 1rem; }
